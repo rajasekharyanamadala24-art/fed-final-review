@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student Online Platform</title>
+
+<style>
+/* Base + original styling (kept theme) */
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:#fff;
+  text-align:center;
+  overflow-x:hidden;
+}
+header {
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(8px);
+  padding: 20px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+}
+header img{ width:60px; margin-right:10px; }
+header h1{ font-size:2em; color:#00e0ff; letter-spacing:1px; text-shadow:0 0 15px #00e0ff; }
+
+/* Auth card */
+.login-card, .signup-card {
+  background: rgba(255,255,255,0.1);
+  border-radius:20px;
+  padding:30px;
+  width:430px;
+  margin:40px auto;
+  box-shadow:0 0 25px rgba(0,0,0,0.5);
+}
+.auth-toggle { display:flex; justify-content:center; gap:10px; margin-bottom:10px; }
+.auth-toggle button {
+  padding:8px 14px; border-radius:10px; border:none; cursor:pointer;
+  background: rgba(255,255,255,0.06); color:#fff; font-weight:600;
+}
+.auth-toggle button.active {
+  background: linear-gradient(45deg,#00b4d8,#0077b6); box-shadow:0 6px 18px rgba(0,0,0,0.4);
+}
+
+input, textarea { padding:12px; width:80%; border:none; border-radius:10px; outline:none; text-align:center; font-size:16px; margin-top:10px; resize:vertical; }
+textarea { height:120px; text-align:left; padding:12px; font-family:monospace; }
+button { background: linear-gradient(45deg,#00b4d8,#0077b6); color:white; padding:12px 20px; border:none; border-radius:10px; cursor:pointer; margin-top:15px; font-weight:bold; transition:0.25s; }
+button:hover { transform:scale(1.03); background: linear-gradient(45deg,#00e0ff,#00b4d8); }
+.error { color:#ff6b6b; margin-top:10px; font-size:14px; }
+.success { color:#7cffc6; margin-top:10px; font-size:14px; }
+
+.dashboard { display:none; margin-top:20px; }
+
+.student-info { font-size:1.1em; background: rgba(255,255,255,0.06); display:inline-block; padding:8px 20px; border-radius:12px; margin-top:12px; }
+
+ /* Student Summary */
+.student-summary {
+  margin-top:15px; background: rgba(255,255,255,0.08); padding:16px; width:60%; margin-left:auto; margin-right:auto; border-radius:12px; box-shadow:0 0 12px rgba(0,0,0,0.2);
+}
+.student-summary p { margin:6px 0; font-size:1em; }
+
+/* buttons row */
+.language-buttons { margin-top:22px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+.language-buttons button { margin:5px; padding:10px 18px; background: linear-gradient(90deg,#0096c7,#00b4d8); border-radius:12px; font-size:15px; color:white; font-weight:700; border:none; }
+.language-buttons button:hover { transform:translateY(-3px); }
+
+/* progress section */
+.progress-section { display:none; margin-top:20px; background: rgba(255,255,255,0.05); padding:18px; border-radius:12px; width:85%; margin-left:auto; margin-right:auto; }
+
+.progress-grid { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; align-items:center; margin-top:12px; }
+.progress-card {
+  width:150px; background: rgba(255,255,255,0.03); padding:12px; border-radius:12px; display:flex; flex-direction:column; align-items:center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+}
+.progress-label { margin-top:10px; font-weight:600; font-size:0.95em; }
+
+/* SVG flat circle */
+svg { display:block; }
+.circle-bg { stroke: rgba(255,255,255,0.08); stroke-width:10; fill: none; }
+.circle { stroke-width:10; stroke-linecap:round; fill:none; transition: stroke-dashoffset 0.6s ease, stroke 0.3s; }
+
+/* colors for each language */
+.c-c { stroke: #00b4d8; }    /* C */
+.c-java { stroke: #ffd166; } /* Java */
+.c-py { stroke: #90e0ef; }   /* Python */
+.c-total { stroke: #7efc7e; } /* total */
+
+/* center percent text */
+.progress-number { font-weight:700; font-size:1.1em; fill:#fff; text-anchor:middle; dominant-baseline:middle; }
+
+/* small responsive */
+@media (max-width:720px) {
+  .progress-grid { gap:14px; }
+  .progress-card { width:130px; }
+  .student-summary { width:92%; }
+  .progress-section { width:95%; }
+}
+
+/* simple list styling for questions */
+.questions ul { list-style:none; padding-left:0; text-align:left; display:inline-block; margin-top:8px; }
+.questions li { padding:6px 10px; margin:6px 0; border-radius:8px; cursor:pointer; background:rgba(255,255,255,0.02); }
+.questions li:hover { background:rgba(255,255,255,0.04); }
+.questions li.selected { outline:2px solid rgba(0,180,216,0.4); }
+.questions li.done { background: rgba(0,180,216,0.12); color:#dff8ff; }
+
+/* progress bar simple */
+.progress-bar { width:90%; background:rgba(255,255,255,0.06); margin:12px auto; height:18px; border-radius:12px; overflow:hidden; }
+.progress-bar-inner { height:100%; width:0%; line-height:18px; font-weight:700; text-align:center; border-radius:12px; background:linear-gradient(90deg,#00b4d8,#0077b6); color:#fff; }
+
+footer { margin-top:30px; background: rgba(0,0,0,0.25); padding:12px; font-size:0.9em; border-top-left-radius:12px; border-top-right-radius:12px; }
+
+/* Lessons panel */
+.lessons-grid { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+.lesson-card { width:280px; background: rgba(255,255,255,0.03); padding:14px; border-radius:12px; text-align:left; box-shadow:0 4px 18px rgba(0,0,0,0.25); }
+.lesson-card h3 { margin-bottom:8px; color:#fff; }
+.lesson-card p { font-size:0.95em; color:#e8f9ff; line-height:1.3; margin-bottom:10px; }
+
+/* small helpers */
+.compiler .controls { display:flex; gap:8px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+.timer-badge { font-weight:700; background:rgba(255,255,255,0.04); padding:6px 10px; border-radius:10px; font-size:0.95em; color:#cfefff; }
+.explain-box { margin-top:10px; background:rgba(0,0,0,0.25); padding:10px; border-radius:8px; text-align:left; color:#dff8ff; display:none; max-width:90%; margin-left:auto; margin-right:auto; }
+.clear-btn { background:rgba(255,255,255,0.06); color:#fff; padding:10px 14px; border-radius:8px; border:none; cursor:pointer; }
+.small-muted { font-size:0.85em; color:#cfefff; margin-top:6px; display:block; }
+</style>
+</head>
+<body>
+<header>
+  <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="logo" />
+  <h1>Student Online Platform</h1>
+</header>
+
+<!-- AUTH -->
+<div id="authArea">
+  <div class="login-card" id="loginCard">
+    <div class="auth-toggle">
+      <button id="loginTab" class="active" onclick="showAuth('login')">Login</button>
+      <button id="signupTab" onclick="showAuth('signup')">Sign Up</button>
+    </div>
+
+    <div id="loginForm">
+      <h2>Welcome to Coding Progress Dashboard</h2>
+      <p>Enter your UID and Password</p>
+      <input type="text" id="uidInput" placeholder="Enter UID" />
+      <input type="password" id="passInput" placeholder="Enter Password" />
+      <button onclick="showDashboard()">Login</button>
+      <div class="error" id="errorMsg"></div>
+      <div style="margin-top:10px; font-size:0.9em; color:#ddd">Don't have an account? Click <strong>Sign Up</strong>.</div>
+    </div>
+
+    <div id="signupForm" style="display:none;">
+      <h2>Create an Account</h2>
+      <input type="text" id="newUid" placeholder="Choose UID (e.g., 2400039999)" />
+      <input type="text" id="newName" placeholder="Full Name" />
+      <input type="password" id="newPass" placeholder="Choose Password" />
+      <input type="password" id="confirmPass" placeholder="Confirm Password" />
+      <button onclick="signUp()">Sign Up</button>
+      <div class="error" id="signupError"></div>
+      <div class="success" id="signupSuccess"></div>
+      <div style="margin-top:12px; font-size:0.9em; color:#ddd">Tip: UID must be unique. Passwords are saved locally (browser).</div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+  <div class="student-info" id="studentInfo"></div>
+
+  <div class="student-summary" id="studentSummary">
+    <h2>📊 Student Summary</h2>
+    <p><strong>Level:</strong> Beginner</p>
+    <p><strong>Total Score:</strong> 0 / 300</p>
+    <p><strong>Weekly Progress:</strong> 0%</p>
+    <p><strong>Total Problems Solved:</strong> 0</p>
+  </div>
+
+  <div class="language-buttons">
+    <button onclick="showLanguage('c')">C Progress</button>
+    <button onclick="showLanguage('java')">Java Progress</button>
+    <button onclick="showLanguage('python')">Python Progress</button>
+    <button onclick="showStudentInfo()">Student Info</button>
+    <button onclick="showLessons()">Lessons</button>
+  </div>
+
+  <!-- STUDENT INFO (Circular progress view) -->
+  <div class="progress-section" id="studentInfoSection" style="display:none;">
+    <h2>Student Progress Overview</h2>
+    <div class="progress-grid" id="progressGrid">
+      <!-- Cards inserted by JS -->
+      <div class="progress-card">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle class="circle-bg" cx="60" cy="60" r="48"></circle>
+          <circle id="cCircle" class="circle c-c" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" transform="rotate(-90 60 60)"></circle>
+          <text id="cNum" x="60" y="60" class="progress-number">0%</text>
+        </svg>
+        <div class="progress-label">C</div>
+      </div>
+
+      <div class="progress-card">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle class="circle-bg" cx="60" cy="60" r="48"></circle>
+          <circle id="javaCircle" class="circle c-java" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" transform="rotate(-90 60 60)"></circle>
+          <text id="javaNum" x="60" y="60" class="progress-number">0%</text>
+        </svg>
+        <div class="progress-label">Java</div>
+      </div>
+
+      <div class="progress-card">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle class="circle-bg" cx="60" cy="60" r="48"></circle>
+          <circle id="pyCircle" class="circle c-py" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" transform="rotate(-90 60 60)"></circle>
+          <text id="pyNum" x="60" y="60" class="progress-number">0%</text>
+        </svg>
+        <div class="progress-label">Python</div>
+      </div>
+
+      <div class="progress-card">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle class="circle-bg" cx="60" cy="60" r="48"></circle>
+          <circle id="totalCircle" class="circle c-total" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" transform="rotate(-90 60 60)"></circle>
+          <text id="totalNum" x="60" y="60" class="progress-number">0%</text>
+        </svg>
+        <div class="progress-label">Total</div>
+      </div>
+    </div>
+    <p style="margin-top:12px; color:#cfefff; font-size:0.95em;">Progress rings show solved-based percentage (updates when you solve problems).</p>
+  </div>
+
+  <!-- LESSONS SECTION -->
+  <div class="progress-section" id="lessons" style="display:none;">
+    <h2>📚 Lessons — Quick Notes</h2>
+    <div class="lessons-grid">
+      <div class="lesson-card">
+        <h3>C Programming</h3>
+        <p id="noteC">Loading notes...</p>
+        <div class="small-muted">Focus: syntax, pointers, arrays, strings, basic file I/O, and problem solving with loops/recursion.</div>
+      </div>
+
+      <div class="lesson-card">
+        <h3>Java</h3>
+        <p id="noteJava">Loading notes...</p>
+        <div class="small-muted">Focus: OOP concepts, collections, exception handling, file I/O, and basics of JVM and memory.</div>
+      </div>
+
+      <div class="lesson-card">
+        <h3>Python</h3>
+        <p id="notePy">Loading notes...</p>
+        <div class="small-muted">Focus: data structures, list comprehensions, standard library, scripting, and quick prototyping.</div>
+      </div>
+    </div>
+    <p style="margin-top:12px; color:#cfefff; font-size:0.9em;">Use these notes for quick revision before attempting problems — concise, high-impact reminders.</p>
+  </div>
+
+  <!-- C SECTION -->
+  <div class="progress-section" id="c">
+    <h2>C Programming Progress</h2>
+    <div class="progress-bar"><div class="progress-bar-inner" id="cProgress">0%</div></div>
+    <div class="questions" id="cQuestions"></div>
+
+    <div class="compiler">
+      <h3>🧠 Try Your Code</h3>
+      <div class="timer-badge" id="cTimer">Elapsed: 00:00</div>
+      <textarea id="cCode">// Type your C code here...</textarea><br>
+      <div class="controls">
+        <button onclick="runCode('c')">Run Code</button>
+        <button class="clear-btn" onclick="clearCode('c')">Clear</button>
+        <button onclick="explainAnswer('c')">Explain Answer</button>
+      </div>
+      <div class="output" id="cOutput" style="margin-top:10px; color:#cfefff;"></div>
+      <div class="explain-box" id="cExplain"></div>
+      <button onclick="saveSubmission('c')">💾 Save & Proceed</button>
+      <div class="submissions" id="cSubmissions"><strong>Submissions:</strong><br></div>
+    </div>
+
+    <div class="stats" id="cStats" style="margin-top:12px;">Solved: 0 | Pending: 23 | Skipped: 0 | Accuracy: 0%</div>
+  </div>
+
+  <!-- JAVA SECTION -->
+  <div class="progress-section" id="java">
+    <h2>Java Programming Progress</h2>
+    <div class="progress-bar"><div class="progress-bar-inner" id="javaProgress">0%</div></div>
+    <div class="questions" id="javaQuestions"></div>
+
+    <div class="compiler">
+      <h3>🧠 Try Your Code</h3>
+      <div class="timer-badge" id="javaTimer">Elapsed: 00:00</div>
+      <textarea id="javaCode">// Type your Java code here...</textarea><br>
+      <div class="controls">
+        <button onclick="runCode('java')">Run Code</button>
+        <button class="clear-btn" onclick="clearCode('java')">Clear</button>
+        <button onclick="explainAnswer('java')">Explain Answer</button>
+      </div>
+      <div class="output" id="javaOutput" style="margin-top:10px; color:#cfefff;"></div>
+      <div class="explain-box" id="javaExplain"></div>
+      <button onclick="saveSubmission('java')">💾 Save & Proceed</button>
+      <div class="submissions" id="javaSubmissions"><strong>Submissions:</strong><br></div>
+    </div>
+
+    <div class="stats" id="javaStats" style="margin-top:12px;">Solved: 0 | Pending: 23 | Skipped: 0 | Accuracy: 0%</div>
+  </div>
+
+  <!-- PYTHON SECTION -->
+  <div class="progress-section" id="python">
+    <h2>Python Programming Progress</h2>
+    <div class="progress-bar"><div class="progress-bar-inner" id="pythonProgress">0%</div></div>
+    <div class="questions" id="pythonQuestions"></div>
+
+    <div class="compiler">
+      <h3>🧠 Try Your Code</h3>
+      <div class="timer-badge" id="pythonTimer">Elapsed: 00:00</div>
+      <textarea id="pythonCode"># Type your Python code here...</textarea><br>
+      <div class="controls">
+        <button onclick="runCode('python')">Run Code</button>
+        <button class="clear-btn" onclick="clearCode('python')">Clear</button>
+        <button onclick="explainAnswer('python')">Explain Answer</button>
+      </div>
+      <div class="output" id="pythonOutput" style="margin-top:10px; color:#cfefff;"></div>
+      <div class="explain-box" id="pythonExplain"></div>
+      <button onclick="saveSubmission('python')">💾 Save & Proceed</button>
+      <div class="submissions" id="pythonSubmissions"><strong>Submissions:</strong><br></div>
+    </div>
+
+    <div class="stats" id="pythonStats" style="margin-top:12px;">Solved: 0 | Pending: 23 | Skipped: 0 | Accuracy: 0%</div>
+  </div>
+</div>
+
+<footer>© 2025 Student Online Platform | Designed by Dharani & Team</footer>
+
+<script>
+/* --- Users + persistence --- */
+let students = {
+  "2400031601": { name: "Swami", password: "2400031601" },
+  "2400030877": { name: "Dhannvanth", password: "2400030877" },
+  "2400031970": { name: "Karthikeya", password: "2400031970" },
+  "2400031966": { name: "Anoj", password: "2400031966" }
+};
+
+function loadStudents() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("students_v1") || "{}");
+    students = Object.assign({}, students, saved);
+  } catch (e) { console.warn("loadStudents failed", e); }
+}
+function saveStudents() {
+  try { localStorage.setItem("students_v1", JSON.stringify(students)); } catch (e) { console.warn(e); }
+}
+loadStudents();
+
+/* --- Questions + expected outputs --- */
+const questions = {
+  easy: ["Print Hello World","Sum of two numbers","Find max of three","Check even or odd","Reverse a number","Factorial","Prime number check","Fibonacci series","Armstrong number","Simple calculator"],
+  intermediate: ["Matrix multiplication","String palindrome","Sorting array","Binary search","File read/write","Count vowels","Find duplicate","GCD & LCM"],
+  expert: ["DS Stack implementation","Queue using array","Linked list operations","Binary tree traversal","Graph BFS/DFS"]
+};
+const expectedOutputs = {
+  "Print Hello World":"hello world",
+  "Sum of two numbers":"sum",
+  "Factorial":"factorial",
+  "Check even or odd":"even",
+  "Find max of three":"max",
+  "Reverse a number":"reverse",
+  "Prime number check":"prime",
+  "Fibonacci series":"fibonacci",
+  "Armstrong number":"armstrong",
+  "Simple calculator":"calculate"
+};
+
+/* --- Small explanation snippets for Explain button --- */
+const explanations = {
+  "Print Hello World": "This problem checks that you can write a minimal program that prints exact text. In C use printf(\"hello world\\n\");, in Java use System.out.println(\"hello world\");, in Python use print(\"hello world\").",
+  "Sum of two numbers": "Read two numbers and output their sum. Validate types. Edge cases: negative numbers, zero, large integers.",
+  "Factorial": "Compute n! using a loop or recursion. Watch for integer overflow for large n; use long/BigInteger if needed.",
+  "Check even or odd": "Use n % 2 == 0 to check evenness. Mind negative numbers: modulus rules are same for parity.",
+  "Find max of three": "Compare three numbers pairwise or use Math.max in Java or max() in Python.",
+  "Reverse a number": "Extract digits using modulus/division or convert to string and reverse.",
+  "Prime number check": "Test divisibility up to sqrt(n). Handle 0,1 and negative inputs specially.",
+  "Fibonacci series": "Generate sequence iteratively or recursively (memoize for efficiency).",
+  "Armstrong number": "Sum of digits raised to power of number of digits equals original number.",
+  "Simple calculator": "Parse operator and operands; handle division by zero."
+};
+
+/* --- Notes for Lessons --- */
+const lessonNotes = {
+  c: `C Notes: Understand data types (int, char, float), pointers and memory, arrays & strings, structs, file I/O (fopen/fread/fwrite), control flow, and dynamic memory (malloc/free). Practice implementing algorithms in iterative style and be careful about buffer sizes and null-termination for strings.`,
+  java: `Java Notes: Focus on OOP (classes, objects, inheritance, interfaces), exception handling (try/catch), collections (ArrayList, HashMap), generics, and basic I/O (Scanner, BufferedReader). Learn how JVM handles memory (stack vs heap) and practice writing small classes and unit-testable methods.`,
+  python: `Python Notes: Learn basic syntax, lists/tuples/dicts/sets, list comprehensions, functions (args/kwargs), modules, file I/O, and helpful stdlib modules (itertools, collections). Practice quick scripts and algorithm problems — leverage built-in functions when appropriate.`
+};
+
+/* --- State --- */
+let progress; // { c:0, java:0, python:0, solved:{c:0,java:0,python:0} }
+let selectedQuestion = "";
+let currentLangForSelection = ""; // track which lang the selected question belongs to
+let currentUid = null;
+
+/* --- Timer state --- */
+let timerInterval = null;
+let timerStart = null;
+let currentTimerLang = null;
+
+function progressKey(uid) { return `progress_${uid}`; }
+function loadProgressFor(uid) {
+  try {
+    const raw = localStorage.getItem(progressKey(uid));
+    if (raw) return JSON.parse(raw);
+  } catch(e){ console.warn('loadProgress error', e); }
+  return null;
+}
+function saveProgressFor(uid) {
+  if (!uid) return;
+  try {
+    localStorage.setItem(progressKey(uid), JSON.stringify(progress));
+  } catch(e){ console.warn('saveProgress error', e); }
+}
+
+/* --- Init/reset progress, but if saved progress exists, load it --- */
+function resetProgress() {
+  const saved = currentUid ? loadProgressFor(currentUid) : null;
+  if (saved) {
+    progress = saved;
+  } else {
+    progress = { c:0, java:0, python:0, solved:{ c:0, java:0, python:0 } };
+  }
+
+  ["c","java","python"].forEach(lang => {
+    const progEl = document.getElementById(`${lang}Progress`);
+    if (progEl) {
+      progEl.style.width = `${progress[lang]}%`;
+      progEl.innerText = `${progress[lang]}%`;
+    }
+    const statsEl = document.getElementById(`${lang}Stats`);
+    if (statsEl) {
+      const solved = progress.solved[lang] || 0;
+      const pending = 23 - solved;
+      const accuracy = ((solved / 23) * 100).toFixed(1);
+      statsEl.innerText = `Solved: ${solved} | Pending: ${pending} | Skipped: 0 | Accuracy: ${isNaN(accuracy) ? "0.0" : accuracy}%`;
+    }
+    const outputEl = document.getElementById(`${lang}Output`);
+    if (outputEl) outputEl.innerText = "";
+    const codeEl = document.getElementById(`${lang}Code`);
+    if (codeEl) codeEl.value = lang === "python" ? "# Type your Python code here..." : `// Type your ${lang.toUpperCase()} code here...`;
+    showQuestions(lang);
+    const submissionsEl = document.getElementById(`${lang}Submissions`);
+    if (submissionsEl) submissionsEl.innerHTML = "<strong>Submissions:</strong><br>";
+    // reset explain box
+    const ex = document.getElementById(`${lang}Explain`);
+    if (ex) { ex.style.display = 'none'; ex.innerText = ''; }
+    // reset timer badge
+    const timer = document.getElementById(`${lang}Timer`);
+    if (timer) timer.innerText = 'Elapsed: 00:00';
+  });
+
+  updateStudentSummary();
+  updateCirculars(); // reflect in student info circulars
+}
+
+/* --- Auth UI --- */
+function showAuth(mode) {
+  const signupError = document.getElementById("signupError");
+  const signupSuccess = document.getElementById("signupSuccess");
+  if (signupError) signupError.innerText = "";
+  if (signupSuccess) signupSuccess.innerText = "";
+  if (mode === "signup") {
+    document.getElementById("loginForm").style.display = "none";
+    document.getElementById("signupForm").style.display = "block";
+    document.getElementById("loginTab").classList.remove("active");
+    document.getElementById("signupTab").classList.add("active");
+  } else {
+    document.getElementById("loginForm").style.display = "block";
+    document.getElementById("signupForm").style.display = "none";
+    document.getElementById("loginTab").classList.add("active");
+    document.getElementById("signupTab").classList.remove("active");
+  }
+}
+
+/* --- Sign up / Login --- */
+function signUp() {
+  document.getElementById("signupError").innerText = "";
+  document.getElementById("signupSuccess").innerText = "";
+
+  const uid = document.getElementById("newUid").value.trim();
+  const name = document.getElementById("newName").value.trim();
+  const pass = document.getElementById("newPass").value;
+  const confirm = document.getElementById("confirmPass").value;
+
+  if (!uid || !name || !pass || !confirm) {
+    document.getElementById("signupError").innerText = "Please fill all fields.";
+    return;
+  }
+  if (pass !== confirm) {
+    document.getElementById("signupError").innerText = "Passwords do not match.";
+    return;
+  }
+  if (students[uid]) {
+    document.getElementById("signupError").innerText = "UID already exists. Choose another UID.";
+    return;
+  }
+
+  students[uid] = { name: name, password: pass };
+  saveStudents();
+
+  // initialize an empty progress for new user
+  const initial = { c:0, java:0, python:0, solved:{ c:0, java:0, python:0 } };
+  try { localStorage.setItem(progressKey(uid), JSON.stringify(initial)); } catch(e){}
+
+  document.getElementById("signupSuccess").innerText = "Account created! You can now log in.";
+  document.getElementById("newUid").value = ""; document.getElementById("newName").value = ""; document.getElementById("newPass").value = ""; document.getElementById("confirmPass").value = "";
+
+  setTimeout(()=> showAuth('login'),800);
+}
+
+function showDashboard() {
+  const uid = document.getElementById("uidInput").value.trim();
+  const pass = document.getElementById("passInput").value.trim();
+  const error = document.getElementById("errorMsg");
+
+  if (!students[uid]) {
+    error.innerText = "❌ Invalid UID!";
+    return;
+  }
+  if (students[uid].password !== pass) {
+    error.innerText = "❌ Wrong password!";
+    return;
+  }
+
+  error.innerText = "";
+  currentUid = uid;
+  resetProgress();
+
+  document.getElementById("authArea").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  document.getElementById("studentInfo").innerText = `👨‍🎓 UID: ${uid} | Name: ${students[uid].name}`;
+
+  document.getElementById("studentSummary").style.display = "block";
+  ["c","java","python"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+
+  // populate lesson notes
+  document.getElementById('noteC').innerText = lessonNotes.c;
+  document.getElementById('noteJava').innerText = lessonNotes.java;
+  document.getElementById('notePy').innerText = lessonNotes.python;
+}
+
+/* --- Questions rendering (build DOM safely) --- */
+function showQuestions(lang) {
+  const container = document.getElementById(`${lang}Questions`);
+  if (!container) return;
+  container.innerHTML = "";
+
+  Object.keys(questions).forEach(level => {
+    const title = document.createElement("h4");
+    title.textContent = `${level.charAt(0).toUpperCase() + level.slice(1)}:`;
+    container.appendChild(title);
+
+    const ul = document.createElement("ul");
+    questions[level].forEach(q => {
+      const li = document.createElement("li");
+      li.textContent = q;
+      li.onclick = function () { selectQuestion(lang, li); };
+      // mark done if solved earlier
+      if (progress && progress.solved && progress.solved[lang] && progress.solved[lang] > 0) {
+        // we don't track per-question solved map in this simple version
+      }
+      ul.appendChild(li);
+    });
+    container.appendChild(ul);
+  });
+}
+
+/* --- Select / Save / Run code --- */
+function selectQuestion(lang, li) {
+  const container = document.getElementById(`${lang}Questions`);
+  container.querySelectorAll("li").forEach(item => item.classList.remove("selected"));
+  li.classList.add("selected");
+  selectedQuestion = li.innerText;
+  currentLangForSelection = lang;
+
+  // set starter code depending on language
+  const codeEl = document.getElementById(`${lang}Code`);
+  if (codeEl) {
+    if (lang === "python") {
+      codeEl.value = `# ${selectedQuestion}\n`;
+    } else {
+      codeEl.value = `// ${selectedQuestion}\n`;
+    }
+  }
+
+  // reset and start timer for this selection
+  startTimerFor(lang);
+
+  // hide explain box when selecting
+  const ex = document.getElementById(`${lang}Explain`);
+  if (ex) { ex.style.display = 'none'; ex.innerText = ''; }
+}
+
+/* Save submission */
+function saveSubmission(lang) {
+  if (!selectedQuestion || currentLangForSelection !== lang) {
+    return alert("Select a question first!");
+  }
+  const code = document.getElementById(`${lang}Code`).value;
+  const submissions = document.getElementById(`${lang}Submissions`);
+  submissions.innerHTML += `<div style="margin-top:8px;">➡ <strong>${escapeHtml(selectedQuestion)}</strong><br><pre style="text-align:left; background:rgba(0,0,0,0.25); padding:8px; border-radius:6px;">${escapeHtml(code)}</pre></div>`;
+  // clear selection
+  selectedQuestion = "";
+  currentLangForSelection = "";
+  const codeEl = document.getElementById(`${lang}Code`);
+  if (codeEl) codeEl.value = lang === "python" ? "# Type your Python code here..." : `// Type your ${lang.toUpperCase()} code here...`;
+  // stop timer
+  stopTimer();
+}
+
+/* runCode: simplistic expected string-match validator */
+function runCode(lang) {
+  const code = (document.getElementById(`${lang}Code`).value || "").toLowerCase();
+  const output = document.getElementById(`${lang}Output`);
+
+  if (!selectedQuestion || currentLangForSelection !== lang) {
+    if (output) output.innerText = "⚠ Select a question first!";
+    return;
+  }
+
+  const expected = expectedOutputs[selectedQuestion];
+
+  if (expected && code.includes(expected)) {
+    // increment solved count & progress
+    progress.solved[lang] = (progress.solved[lang] || 0) + 1;
+    progress[lang] = Math.min((progress[lang] || 0) + 4, 100);
+    if (output) output.innerText = `✅ Output matches for "${selectedQuestion}"!`;
+    markQuestion(lang, selectedQuestion);
+  } else {
+    if (output) output.innerText = `⚠ Output does not match for "${selectedQuestion}"!`;
+  }
+
+  const solved = progress.solved[lang] || 0;
+  const total = 23;
+  const accuracy = ((solved / total) * 100).toFixed(1);
+
+  const progEl = document.getElementById(`${lang}Progress`);
+  if (progEl) {
+    progEl.style.width = `${progress[lang]}%`;
+    progEl.innerText = `${progress[lang]}%`;
+  }
+  const statsEl = document.getElementById(`${lang}Stats`);
+  if (statsEl) statsEl.innerText = `Solved: ${solved} | Pending: ${total - solved} | Skipped: 0 | Accuracy: ${isNaN(accuracy) ? "0.0" : accuracy}%`;
+
+  updateStudentSummary();
+  updateCirculars();
+  saveProgressFor(currentUid);
+
+  // clear selection after attempt
+  selectedQuestion = "";
+  currentLangForSelection = "";
+  const container = document.getElementById(`${lang}Questions`);
+  if (container) container.querySelectorAll("li").forEach(li => li.classList.remove("selected"));
+
+  // stop timer on run
+  stopTimer();
+}
+
+/* --- Clear code & outputs --- */
+function clearCode(lang) {
+  const codeEl = document.getElementById(`${lang}Code`);
+  if (codeEl) codeEl.value = lang === "python" ? "# Type your Python code here..." : `// Type your ${lang.toUpperCase()} code here...`;
+  const out = document.getElementById(`${lang}Output`);
+  if (out) out.innerText = "";
+  const ex = document.getElementById(`${lang}Explain`);
+  if (ex) { ex.style.display = 'none'; ex.innerText = ''; }
+  // reset timer for this lang
+  const timer = document.getElementById(`${lang}Timer`);
+  if (timer) timer.innerText = 'Elapsed: 00:00';
+  stopTimer();
+}
+
+/* --- Mark question done in list --- */
+function markQuestion(lang, questionText) {
+  if (!questionText) return;
+  const qContainer = document.getElementById(`${lang}Questions`);
+  if (!qContainer) return;
+  qContainer.querySelectorAll("li").forEach(li => {
+    if (li.innerText === questionText) {
+      li.classList.add("done");
+      li.innerHTML = "✅ " + li.textContent;
+    }
+  });
+}
+
+/* --- Student Summary (textual) --- */
+function updateStudentSummary() {
+  const totalSolved = (progress.solved.c || 0) + (progress.solved.java || 0) + (progress.solved.python || 0);
+  const totalScore = (progress.c || 0) + (progress.java || 0) + (progress.python || 0);
+  const level = totalSolved < 10 ? "Beginner" : totalSolved < 20 ? "Intermediate" : "Advanced";
+  const summary = document.getElementById("studentSummary");
+  if (!summary) return;
+  summary.innerHTML = `
+    <h2>📊 Student Summary</h2>
+    <p><strong>Level:</strong> ${level}</p>
+    <p><strong>Total Score:</strong> ${totalScore} / 300</p>
+    <p><strong>Weekly Progress:</strong> ${(totalSolved * 4).toFixed(1)}%</p>
+    <p><strong>Total Problems Solved:</strong> ${totalSolved}</p>
+  `;
+}
+
+/* --- Circular progress helpers --- */
+const RADIUS = 48;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS; // ~301.59
+
+function setCircular(idCircle, idNum, percent) {
+  // percent: 0-100
+  const circle = document.getElementById(idCircle);
+  const num = document.getElementById(idNum);
+  const pct = Math.max(0, Math.min(100, Math.round(percent || 0)));
+  const offset = CIRCUMFERENCE * (1 - pct / 100);
+  if (circle) {
+    circle.style.strokeDasharray = `${CIRCUMFERENCE}`;
+    circle.style.strokeDashoffset = `${offset}`;
+  }
+  if (num) num.textContent = pct + "%";
+}
+
+function updateCirculars() {
+  // set each circle using progress.* values
+  setCircular('cCircle','cNum', progress.c || 0);
+  setCircular('javaCircle','javaNum', progress.java || 0);
+  setCircular('pyCircle','pyNum', progress.python || 0);
+  const totalPercent = Math.round(((progress.c || 0) + (progress.java || 0) + (progress.python || 0)) / 3);
+  setCircular('totalCircle','totalNum', totalPercent);
+}
+
+/* --- Show language / student info views --- */
+function showLanguage(lang) {
+  document.getElementById("studentSummary").style.display = "none";
+  document.getElementById("studentInfoSection").style.display = "none";
+  document.getElementById("lessons").style.display = "none";
+  ["c","java","python"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = id === lang ? "block" : "none";
+  });
+}
+function showStudentInfo() {
+  // hide code areas
+  ["c","java","python"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+  // show summary + info
+  document.getElementById("studentSummary").style.display = "block";
+  document.getElementById("studentInfoSection").style.display = "block";
+  document.getElementById("lessons").style.display = "none";
+  updateCirculars();
+}
+function showLessons() {
+  // hide code areas
+  ["c","java","python"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+  document.getElementById("studentSummary").style.display = "none";
+  document.getElementById("studentInfoSection").style.display = "none";
+  document.getElementById("lessons").style.display = "block";
+}
+
+/* --- Explain Answer helper --- */
+function explainAnswer(lang) {
+  if (!selectedQuestion || currentLangForSelection !== lang) {
+    alert("Select a question to get an explanation.");
+    return;
+  }
+  const exBox = document.getElementById(`${lang}Explain`);
+  const expl = explanations[selectedQuestion] || ("Brief tip: attempt the problem by breaking it down into smaller steps. For I/O problems, validate edge cases.");
+  if (exBox) {
+    exBox.style.display = 'block';
+    exBox.innerText = expl;
+  }
+}
+
+/* --- Timer helpers --- */
+function pad(n) { return n < 10 ? '0' + n : n; }
+
+function startTimerFor(lang) {
+  stopTimer(); // ensure any previous timer is stopped
+  timerStart = Date.now();
+  currentTimerLang = lang;
+  const badge = document.getElementById(`${lang}Timer`);
+  if (badge) badge.innerText = 'Elapsed: 00:00';
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - timerStart;
+    const secs = Math.floor(elapsed / 1000);
+    const mm = Math.floor(secs / 60);
+    const ss = secs % 60;
+    const display = `${pad(mm)}:${pad(ss)}`;
+    const b = document.getElementById(`${lang}Timer`);
+    if (b) b.innerText = `Elapsed: ${display}`;
+  }, 500);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerStart = null;
+    currentTimerLang = null;
+  }
+}
+
+/* --- Utilities --- */
+function escapeHtml(text) {
+  if (!text) return "";
+  return text.replace(/[&<>"']/g, function(m) {
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];
+  });
+}
+
+/* --- On load: prepare lists --- */
+["c","java","python"].forEach(showQuestions);
+
+// optional: show login panel by default
+showAuth('login');
+</script>
+</body>
+</html>
+  
